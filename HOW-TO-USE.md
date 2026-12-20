@@ -4,9 +4,13 @@ A practical guide for first-time users. No programming needed.
 
 ## 1. Open the board
 
-1. Get the file `malaysia-metar-board.html`.
-2. Double-click it. It opens in Edge, Chrome or Firefox.
+1. Download it from the latest release:
+   - **Board only:** [malaysia-metar-board.html](https://github.com/MoistMalone76/malaysia-metar-board/releases/latest/download/malaysia-metar-board.html)
+   - **Installer:** [MalaysiaMetarBoardInstaller.cmd](https://github.com/MoistMalone76/malaysia-metar-board/releases/latest/download/MalaysiaMetarBoardInstaller.cmd)
+2. Double-click the downloaded file. The HTML opens in Edge, Chrome or Firefox.
 3. That's it. There is no account, no server and nothing to install.
+
+If you use the green **Code → Download ZIP** button instead, extract the ZIP first (right-click → Extract All), then open the HTML inside it.
 
 The NOTAM summary is stored inside the file, so it works offline. Live weather needs an internet connection.
 

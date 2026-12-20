@@ -4,6 +4,17 @@ A live weather board for Malaysian aerodromes, plus the official monthly NOTAM s
 
 ![Malaysia METAR Board](screenshot.png)
 
+## Download
+
+Not a developer? Click one of these, save the file, then double-click it:
+
+- **Board only (recommended):** [malaysia-metar-board.html](https://github.com/MoistMalone76/malaysia-metar-board/releases/latest/download/malaysia-metar-board.html)
+- **Installer (board + optional daily NOTAM refresh):** [MalaysiaMetarBoardInstaller.cmd](https://github.com/MoistMalone76/malaysia-metar-board/releases/latest/download/MalaysiaMetarBoardInstaller.cmd)
+
+Both are attached to the [latest release](https://github.com/MoistMalone76/malaysia-metar-board/releases/latest).
+
+Avoid the green **Code → Download ZIP** button unless you know how to extract the archive first: opening the HTML from inside the ZIP can lose the optional data file next to it.
+
 No account. No server. No installation to use the board.
 
 ## Just want to use it?
