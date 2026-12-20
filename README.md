@@ -4,8 +4,6 @@ A live weather board for Malaysian aerodromes, plus the official monthly NOTAM s
 
 ![Malaysia METAR Board](screenshot.png)
 
-![Monthly NOTAM summary](screenshot-notams.png)
-
 No account. No server. No installation to use the board.
 
 ## Just want to use it?
@@ -26,6 +24,16 @@ The board works from disk, from a USB stick, or from any static web host. There 
 - **Station view**: pick an airport to see its NOTAMs plus FIR-level notices that mention it or lie within 25 NM.
 - **Optional live NOTAMs** with your own ICAO API Data Service key or Notamify token. The key stays in your browser and is only used when you press **Fetch live**.
 - **Exports**: the filtered NOTAM list as CSV or JSON.
+
+## Screenshots
+
+| Monthly NOTAM summary | Station detail |
+|---|---|
+| ![Monthly NOTAM summary](screenshot-notams.png) | ![Station detail](screenshot-station.png) |
+
+| Optional live NOTAM key | Mobile |
+|---|---|
+| ![Settings](screenshot-settings.png) | ![Mobile](screenshot-mobile.png) |
 
 ## Getting newer NOTAM data (optional)
 
