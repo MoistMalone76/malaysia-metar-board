@@ -9,6 +9,7 @@ $files = @(
     "notams-my.json",
     "parse_notam_summary.py",
     "README.md",
+    "HOW-TO-USE.md",
     "refresh-notams.cmd"
 )
 foreach ($f in $files) {

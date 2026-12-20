@@ -8,6 +8,8 @@ No account. No server. No installation to use the board.
 
 ## Just want to use it?
 
+New here? Read the **[How to use guide](HOW-TO-USE.md)**.
+
 1. Open `malaysia-metar-board.html` in Edge, Chrome or Firefox (double-click works).
 2. That's it. The weather updates by itself and the NOTAM summary is already inside the file.
 
