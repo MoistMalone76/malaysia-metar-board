@@ -1,0 +1,87 @@
+# Malaysia METAR Board
+
+A live weather board for Malaysian aerodromes, plus the official monthly NOTAM summary, in **one HTML file**.
+
+![Malaysia METAR Board](screenshot.png)
+
+![Monthly NOTAM summary](screenshot-notams.png)
+
+No account. No server. No installation to use the board.
+
+## Just want to use it?
+
+1. Open `malaysia-metar-board.html` in Edge, Chrome or Firefox (double-click works).
+2. That's it. The weather updates by itself and the NOTAM summary is already inside the file.
+
+The board works from disk, from a USB stick, or from any static web host. There is no backend.
+
+> **Not for operational use.** It is a situational-awareness aid. Always check the official aviation briefing before flight.
+
+## What it shows
+
+- **33 Malaysian aerodromes** with live METAR weather: flight category, wind, visibility, ceiling, temperature, pressure.
+- **ATIS and MET REPORT fallback** where available, including closure indications.
+- **Monthly NOTAM summary** from CAAM AIS: every NOTAM still in force, grouped by FIR and airport, with validity, schedule, limits, affected runways/taxiways/navaids, and searchable text.
+- **Active / next badges**: each NOTAM is evaluated against the current time, so you can see what applies now and what is next.
+- **Station view**: pick an airport to see its NOTAMs plus FIR-level notices that mention it or lie within 25 NM.
+- **Optional live NOTAMs** with your own ICAO API Data Service key or Notamify token. The key stays in your browser and is only used when you press **Fetch live**.
+- **Exports**: the filtered NOTAM list as CSV or JSON.
+
+## Getting newer NOTAM data (optional)
+
+The HTML ships with a snapshot of the monthly summary. CAAM publishes a new summary each month.
+
+With Python installed:
+
+```cmd
+python -m pip install pypdf
+python parse_notam_summary.py --latest
+```
+
+That downloads the current official summary, parses it, and updates the HTML.
+
+For a daily automatic check, run `install-task.cmd` once (no administrator rights needed). It registers a Windows task at 06:00 that only rewrites the files when the published NOTAMs changed. `MalaysiaMetarBoardInstaller.cmd` does the same as a single self-contained installer.
+
+The board itself never needs Python; only this optional refresh does.
+
+## Privacy
+
+- No telemetry, no analytics, no backend.
+- METAR data comes from the public VATSIM/NOAA feed (or the source you configure).
+- API keys are stored in this browser's `localStorage` and sent only to the provider you selected.
+- NOTAM data is read from the public CAAM AIS publications.
+
+## For developers
+
+Files:
+
+| File | Purpose |
+|---|---|
+| `malaysia-metar-board.html` | The whole app. Inline CSS/JS and the current NOTAM data block. |
+| `parse_notam_summary.py` | Downloads and parses CAAM's Monthly NOTAM Summary PDFs into JSON/JS and the HTML data block. |
+| `notams-my.json`, `notams-my.js` | Generated data artifacts (same content as the inline block). |
+| `test_parse_notam_summary.py` | Parser unit tests. |
+| `test_e2e_board.py` | End-to-end browser tests (Playwright + installed Edge). |
+| `install-task.ps1`, `install-task.cmd` | Register the optional daily refresh task. |
+| `refresh-notams.cmd` | Runs the refresh; used by the task. |
+| `build-installer.ps1` | Rebuilds `MalaysiaMetarBoardInstaller.cmd` after changes. |
+
+Run the tests:
+
+```cmd
+python -m pip install pypdf pytest playwright
+python -m pytest test_parse_notam_summary.py test_e2e_board.py -q
+```
+
+The E2E tests use Microsoft Edge through Playwright, so no browser download is needed on Windows.
+
+Design notes:
+
+- Single-file app: no build step, no framework, no external assets.
+- The NOTAM data is inlined so the page also works from `file://` (browsers block most local fetches).
+- Interpretation is deterministic: schedules are decoded by rules, not by AI; anything undecodable is labelled rather than guessed.
+- Live NOTAM providers are optional and fetched only on demand, to conserve free API calls.
+
+## License
+
+MIT. See `LICENSE`.
