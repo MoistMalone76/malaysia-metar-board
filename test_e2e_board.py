@@ -1,26 +1,31 @@
-"""End-to-end browser tests for the Malaysia METAR board's NOTAM summary.
+"""End-to-end browser tests for the Malaysia METAR board.
 
-Runs the real HTML in headless Edge via Playwright, with a deterministic NOTAM
-fixture and a stubbed METAR feed. No network access is needed.
+Runs the real HTML in headless Edge via Playwright, with deterministic
+fixtures and stubbed network feeds. No real network access is needed.
 
 Setup (dev only):
     python -m pip install playwright pytest
     # Edge is used as the browser; no `playwright install` download needed.
+    # Elsewhere: playwright install chromium and set PW_CHANNEL=chromium.
 
 Run:
     python -m pytest test_e2e_board.py -q
 """
 import json
+import os
 import re
 import shutil
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
-from playwright.sync_api import expect, sync_playwright
+from playwright.sync_api import Error, expect, sync_playwright
 
 BOARD_URL = Path(__file__).with_name("malaysia-metar-board.html").as_uri()
 STUB_METAR = "WMKK 190259Z 09005KT 9999 FEW030 SCT150 31/25 Q1008\n"
+# Edge is used on Windows so no browser download is needed. Set PW_CHANNEL=chromium
+# to use Playwright's bundled Chromium instead (CI does this after `playwright install chromium`).
+CHANNEL = os.environ.get("PW_CHANNEL", "msedge")
 
 
 @pytest.fixture(scope="session")
@@ -31,7 +36,10 @@ def now():
 @pytest.fixture(scope="session")
 def browser():
     with sync_playwright() as p:
-        b = p.chromium.launch(channel="msedge", headless=True)
+        try:
+            b = p.chromium.launch(channel=None if CHANNEL == "chromium" else CHANNEL, headless=True)
+        except Error as e:
+            pytest.skip(f"Browser channel {CHANNEL!r} is unavailable: {e}")
         yield b
         b.close()
 
@@ -230,6 +238,78 @@ def test_filters_and_search(page, fixture_data):
     assert "1 shown" in page.locator("#notamCount").inner_text()
 
 
+def test_notam_delta_view(page, fixture_data, now):
+    data = dict(fixture_data)
+    data["delta"] = {
+        "fromIssue": "e2e-previous", "fromGenerated": _iso(now - timedelta(days=2)),
+        "added": ["A0003/26"], "removed": ["A0999/25"], "changed": ["A0001/26"],
+    }
+    _open_board(page, data)
+    chip = page.locator("#notamDeltaChip")
+    expect(chip).to_contain_text("+1 new")
+    expect(chip).to_contain_text("1 changed")
+    expect(chip).to_contain_text("1 removed")
+    expect(page.locator(".notam-item", has_text="A0003/26").locator("i.delta-add")).to_have_text("NEW")
+    expect(page.locator(".notam-item", has_text="A0001/26").locator("i.delta-chg")).to_have_text("CHANGED")
+    chip.click()
+    expect(page.locator("#notamChange")).to_be_checked()
+    assert page.locator(".notam-item").count() == 2  # only the added and changed ones
+
+
+def test_notam_map_view(page, fixture_data):
+    _open_board(page, fixture_data)
+    page.check("#notamMapToggle")
+    expect(page.locator("#notamMap svg")).to_be_visible()
+    expect(page.locator("#notamList")).to_be_hidden()
+    # A0003 sits at WMKK; A0001 and A0002 are FIR entries with coordinates.
+    expect(page.locator('#notamMap .ap-hit[data-map-icao="WMKK"]')).to_have_count(1)
+    assert page.locator("#notamMap .pt").count() == 2
+    legend = page.locator("#notamMap .notam-map-legend")
+    expect(legend).to_contain_text("2 with NOTAMs")
+    expect(legend).to_contain_text("2 coordinate points")
+    expect(legend).to_contain_text("9 NOTAMs shown")
+    # Clicking an airport on the map filters the station view.
+    page.click('#notamMap [data-map-icao="WMKK"] circle')
+    assert page.input_value("#notamStation") == "WMKK"
+
+
+AXE = Path(os.environ.get("AXE_PATH") or Path(__file__).with_name("axe.min.js"))
+
+
+def _axe_violations(page):
+    if not page.evaluate("typeof axe === 'object'"):
+        page.add_script_tag(path=str(AXE.resolve()))
+    return page.evaluate(
+        """async () => {
+            const r = await axe.run();
+            return r.violations.map(v => ({
+                id: v.id, impact: v.impact, help: v.help,
+                nodes: v.nodes.slice(0, 3).map(n => n.target.join(" "))
+            }));
+        }""")
+
+
+def _serious(violations):
+    return [v for v in violations if v["impact"] in ("serious", "critical")]
+
+
+def test_accessibility_board_and_notam_dialog(page, fixture_data):
+    if not AXE.exists():
+        pytest.skip("axe-core not available: set AXE_PATH or put axe.min.js next to the tests")
+    _load_board(page, fixture_data)
+    bad = _serious(_axe_violations(page))
+    assert not bad, "board: " + json.dumps(bad, indent=1)
+    page.click("#notamBtn")
+    expect(page.locator("#notamList .notam-group").first).to_be_visible()
+    bad = _serious(_axe_violations(page))
+    assert not bad, "NOTAM dialog: " + json.dumps(bad, indent=1)
+    page.click('[data-notam-close]')
+    page.click('.card[data-icao="WMKK"]')
+    expect(page.locator("#drawer")).to_have_class(re.compile(r"\bon\b"))
+    bad = _serious(_axe_violations(page))
+    assert not bad, "station drawer: " + json.dumps(bad, indent=1)
+
+
 def test_station_view(page, fixture_data):
     _open_board(page, fixture_data)
     page.select_option("#notamStatus", "all")
@@ -264,7 +344,9 @@ def test_stale_summary_warning(page, fixture_data, now):
     data = dict(fixture_data)
     data["asAt"] = _iso(now - timedelta(days=40))
     _open_board(page, data)
-    expect(page.locator("#notamMeta")).to_contain_text("summary is 40 days old")
+    stale = page.locator("#notamMeta .nm-stale")
+    expect(stale).to_contain_text("CAAM summary is 40 days old")
+    expect(stale).to_have_attribute("title", re.compile("monthly"))
 
 
 def test_empty_state_can_clear_filters(page, fixture_data):
@@ -333,6 +415,128 @@ def test_live_notams_with_notamify_token(page, fixture_data):
     assert "location=WMFC" in calls[0].url
     headers = {k.lower(): v for k, v in calls[0].headers.items()}
     assert headers.get("authorization") == "Bearer notamify-token"
+
+
+def test_live_notams_key_rejected(page, fixture_data):
+    page.route(re.compile(r"applications\.icao\.int/dataservices/api/notams-realtime-list"),
+               lambda route: route.fulfill(status=401, content_type="application/json", body="{}"))
+    _load_board(page, fixture_data)
+    page.click("#settingsBtn")
+    page.fill("#setNotamKey", "bad-key")
+    page.click("#saveSettings")
+    page.click("#notamBtn")
+    page.click("#notamLiveBtn")
+    expect(page.locator("#toasts .toast", has_text="Live NOTAMs failed")).to_contain_text("ICAO API key rejected")
+    expect(page.locator("#notamLive")).to_contain_text("0 live")
+
+
+def test_live_notams_rate_limited(page, fixture_data):
+    page.route(re.compile(r"api\.notamify\.com/api/v2/notams"),
+               lambda route: route.fulfill(status=429, content_type="application/json", body="{}"))
+    _load_board(page, fixture_data)
+    page.click("#settingsBtn")
+    page.select_option("#setNotamProvider", "notamify")
+    page.fill("#setNotamKey", "token")
+    page.click("#saveSettings")
+    page.click("#notamBtn")
+    page.click("#notamLiveBtn")
+    expect(page.locator("#toasts .toast", has_text="Live NOTAMs failed")).to_contain_text("Notamify rate limit reached")
+
+
+def test_abt_warnings_in_ui(page):
+    # Pin the board clock mid-month so the warning VALID windows never land on
+    # a day or month boundary.
+    page.clock.install(time=datetime(2026, 1, 15, 12, 0, tzinfo=timezone.utc))
+    feed = [[
+        "WMKK WS WRNG 3 VALID 151130/151500 WS RWY 14 MOD OBS=",
+        "WMKK WS WRNG 4 VALID 151130/151500 NIL=",
+        "WBKK AD WRNG 2 VALID 151130/151500 HVY TSRA OBS=",
+        "WMKP WS WRNG 5 VALID 150000/150200 WS RWY 32 MOD OBS=",
+    ]]
+    page.route(re.compile(r"abt\.met\.gov\.my/api/api"),
+               lambda route: route.fulfill(status=200, content_type="application/json",
+                                          body=json.dumps(feed)))
+    page.goto(BOARD_URL)
+    page.wait_for_selector('.card[data-icao="WMKK"]', timeout=15000)
+
+    # Wind shear warning: badge on the card, decoded in the drawer.
+    ws_badge = page.locator('.card[data-icao="WMKK"] .src.warn')
+    expect(ws_badge).to_have_text("WX")
+    expect(ws_badge).to_have_attribute("title", "Wind shear warning 3")
+    page.click('.card[data-icao="WMKK"]')
+    expect(page.locator("#drawer")).to_have_class(re.compile(r"\bon\b"))
+    items = page.locator("#dwBody .warn-item")
+    expect(items).to_have_count(1)  # the NIL line is dropped
+    expect(items.first.locator(".warn-top b")).to_have_text("Wind shear warning 3")
+    expect(items.first.locator(".warn-txt")).to_contain_text("Wind shear runway 14")
+    page.click("#dwClose")
+
+    # Aerodrome warning is labelled by kind, not as wind shear.
+    ad_badge = page.locator('.card[data-icao="WBKK"] .src.warn')
+    expect(ad_badge).to_have_attribute("title", "Aerodrome warning 2")
+    page.click('.card[data-icao="WBKK"]')
+    expect(page.locator("#dwBody .warn-top b")).to_have_text("Aerodrome warning 2")
+    expect(page.locator("#dwBody .warn-txt")).to_contain_text("thunderstorm with rain")
+    page.click("#dwClose")
+
+    # In the feed but only an expired warning: covered, nothing current.
+    page.click('.card[data-icao="WMKP"]')
+    expect(page.locator("#dwBody")).to_contain_text("No current aerodrome or wind shear warning")
+    page.click("#dwClose")
+
+    # Not in the feed at all: say so instead of implying "no warning".
+    page.click('.card[data-icao="WMKD"]')
+    expect(page.locator("#dwBody")).to_contain_text("not covered by ABT")
+
+
+def test_abt_warnings_http_error_degrades(page):
+    page.route(re.compile(r"abt\.met\.gov\.my/api/api"),
+               lambda route: route.fulfill(status=500, content_type="text/plain", body="server error"))
+    page.goto(BOARD_URL)
+    page.wait_for_selector('.card[data-icao="WMKK"]', timeout=15000)
+
+    # The METAR board keeps working and claims no warnings it does not have.
+    assert page.locator(".src.warn").count() == 0
+    page.click('.card[data-icao="WMKK"]')
+    expect(page.locator("#dwBody .warn-sec")).to_have_count(0)
+
+
+def test_abt_warnings_malformed_feed_degrades(page):
+    feed = [["NOT A WARNING"], "not a group", None, [None, 42, {"x": 1}]]
+    page.route(re.compile(r"abt\.met\.gov\.my/api/api"),
+               lambda route: route.fulfill(status=200, content_type="application/json",
+                                          body=json.dumps(feed)))
+    page.goto(BOARD_URL)
+    page.wait_for_selector('.card[data-icao="WMKK"]', timeout=15000)
+
+    assert page.locator(".src.warn").count() == 0
+    page.click('.card[data-icao="WMKK"]')
+    expect(page.locator("#dwBody .warn-sec")).to_have_count(0)
+
+
+def test_update_available_in_footer(page):
+    page.route(re.compile(r"api\.github\.com/repos/.*/releases/latest"),
+               lambda route: route.fulfill(status=200, content_type="application/json",
+                                          body=json.dumps({"tag_name": "v99.0"})))
+    page.goto(BOARD_URL)
+    foot = page.locator("#footUpdate")
+    expect(foot).to_contain_text("v1.0")
+    expect(foot).to_contain_text("update v99.0 available")
+
+
+def test_health_dialog_reports_state(page, fixture_data):
+    _load_board(page, fixture_data)
+    page.click("#healthBtn")
+    dlg = page.locator("#healthDlg")
+    expect(dlg).to_be_visible()
+    expect(dlg).to_contain_text("Weather feed")
+    expect(dlg).to_contain_text("VATSIM METAR")
+    expect(dlg).to_contain_text("NOTAM summary")
+    expect(dlg).to_contain_text("e2e")  # the injected summary's issue label
+    expect(dlg).to_contain_text("v1.0")
+    expect(dlg.locator("#healthCopy")).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(dlg).to_be_hidden()
 
 
 def test_no_data_error_state(page, tmp_path):

@@ -73,8 +73,11 @@ def log(msg):
 
 def http_get(url, timeout=60):
     url = urllib.parse.quote(url, safe=":/?#[]@!$&'()*+,;=%")
+    if urllib.parse.urlparse(url).scheme.lower() not in ("http", "https"):
+        raise ValueError(f"Refusing to fetch non-http(s) URL: {url}")
     req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
-    with urllib.request.urlopen(req, timeout=timeout) as res:
+    # The scheme is restricted to http(s) above, so urlopen cannot open file: or custom schemes.
+    with urllib.request.urlopen(req, timeout=timeout) as res:  # nosec B310
         return res.read()
 
 
@@ -514,6 +517,30 @@ def build_summary(pdfs, page_url=None, issue=None):
     }
 
 
+DELTA_FIELDS = ("location", "start", "end", "endEstimated", "permanent", "schedule",
+                "text", "lower", "upper", "tags")
+
+
+def compute_delta(old, new):
+    """Ids added, removed or changed between two summaries, or None without an old one."""
+    if not old or not isinstance(old.get("notams"), list):
+        return None
+
+    def key(n):
+        return tuple(json.dumps(n.get(f), sort_keys=True) for f in DELTA_FIELDS)
+
+    old_by_id = {n["id"]: n for n in old["notams"] if n.get("id")}
+    new_by_id = {n["id"]: n for n in new.get("notams", []) if n.get("id")}
+    return {
+        "fromIssue": old.get("issue"),
+        "fromGenerated": old.get("generated"),
+        "added": sorted(set(new_by_id) - set(old_by_id)),
+        "removed": sorted(set(old_by_id) - set(new_by_id)),
+        "changed": sorted(i for i in set(old_by_id) & set(new_by_id)
+                          if key(old_by_id[i]) != key(new_by_id[i])),
+    }
+
+
 def write_outputs(summary, out_js, out_json):
     out_js = Path(out_js)
     out_json = Path(out_json)
@@ -588,7 +615,7 @@ def main():
         for url in source_urls:
             plain_name = urllib.parse.unquote(Path(urllib.parse.urlparse(url).path).name)
             stem, suffix = Path(plain_name).stem, Path(plain_name).suffix
-            name = f"{stem}-{hashlib.sha1(url.encode('utf-8')).hexdigest()[:8]}{suffix}"
+            name = f"{stem}-{hashlib.sha1(url.encode('utf-8'), usedforsecurity=False).hexdigest()[:8]}{suffix}"
             plain, hashed = cache / plain_name, cache / name
             if plain.exists() and not hashed.exists():
                 hashed.parent.mkdir(parents=True, exist_ok=True)
@@ -601,19 +628,23 @@ def main():
     summary = build_summary(pdfs, page_url=page_url, issue=issue)
     if source_urls:
         summary["source"]["pdfs"] = source_urls
-    if args.if_changed and Path(args.json).exists():
+    old = None
+    if Path(args.json).exists():
         try:
             old = json.loads(Path(args.json).read_text(encoding="utf-8"))
         except Exception:
             old = None
-
+    delta = compute_delta(old, summary)
+    if delta is not None:
+        summary["delta"] = delta
+    if args.if_changed and old:
         def fingerprint(s):
             return (s.get("issue"), s.get("asAt"), (s.get("source") or {}).get("page"),
                     [(n.get("id"), n.get("start"), n.get("end"), n.get("endEstimated"),
                       n.get("permanent"), n.get("text"), n.get("schedule"))
                      for n in s.get("notams", [])])
 
-        if old and fingerprint(old) == fingerprint(summary):
+        if fingerprint(old) == fingerprint(summary):
             log("No change in the published NOTAMs; outputs left untouched.")
             return
     write_outputs(summary, args.out_js, args.json)

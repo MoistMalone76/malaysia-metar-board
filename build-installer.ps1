@@ -75,7 +75,8 @@ if errorlevel 1 (
 )
 
 echo.
-echo Done. Open %TARGET%\malaysia-metar-board.html
+echo Done. Opening the board...
+start "" "%TARGET%\malaysia-metar-board.html"
 pause
 goto :eof
 ::PAYLOAD_START

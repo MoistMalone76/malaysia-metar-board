@@ -1,0 +1,26 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - name: Install dependencies
+        run: python -m pip install -r requirements-dev.txt
+      - name: Install Chromium for the E2E tests
+        run: python -m playwright install --with-deps chromium
+      - name: Fetch axe-core for the accessibility test
+        run: curl -sSLo axe.min.js https://cdn.jsdelivr.net/npm/axe-core@4/axe.min.js
+      - name: Run tests
+        env:
+          PW_CHANNEL: chromium
+        run: python -m pytest -q

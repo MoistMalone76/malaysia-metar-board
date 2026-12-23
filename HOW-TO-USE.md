@@ -35,6 +35,7 @@ Across the top:
 - **Search** accepts ICAO, IATA, airport name or city.
 - **All / Starred / Reporting** chooses the scope. The star on a card is saved in this browser.
 - **Sort** changes the order of cards.
+- **status** in the footer opens a board status page: data source, last attempt and error, ABT and NOTAM ages, version and storage. Use **Copy diagnostics** when reporting a problem.
 
 ## 3. Station detail
 
@@ -53,7 +54,7 @@ Close it with the **X**, by clicking outside, or with **Escape**.
 
 Click **NOTAMs** in the header.
 
-- The top line shows the summary date, counts, when the page checked it, and a warning if the summary is old.
+- The top line shows the summary date, counts, when the page checked it, and a warning if CAAM's summary is old (it ages between monthly issues).
 - **Search** looks in the NOTAM number, location, text and tags.
 - **Series** filters A, C, D or F.
 - **Location** filters to one FIR or aerodrome. The station view includes NOTAMs filed there, mentioning it, or with coordinates within 25 NM.
@@ -61,6 +62,8 @@ Click **NOTAMs** in the header.
 - **Closures only** keeps closure-related notices.
 - Each row has a badge: **ACTIVE**, **NEXT**, **UPCOMING**, **EXPIRED**, **SCHED** (schedule not decoded) or **LATER**.
 - Click a row to expand: full text, schedule, limits, affected runways/taxiways/navaids, status detail and **Copy NOTAM**.
+- When the summary changed since the previous one, NEW and CHANGED tags mark the affected rows; click the delta chip in the top line or tick **Changes only** to filter them. Removed NOTAMs are counted in the chip's tooltip.
+- **Map** plots the filtered NOTAMs: aerodromes with NOTAMs (click one to filter that station) and coordinate points from FIR-level notices.
 - **Export CSV / Export JSON** saves the current filtered list.
 - **Clear filters** appears when nothing matches.
 
@@ -102,7 +105,7 @@ python -m pip install pypdf
 python parse_notam_summary.py --latest
 ```
 
-For a daily automatic check, run `install-task.cmd` once. It registers a 06:00 Windows task that only rewrites the files when CAAM publishes something new. Use `MalaysiaMetarBoardInstaller.cmd` for a one-file install.
+For a daily automatic check, run `install-task.cmd` once. It registers a 06:00 Windows task that only rewrites the files when CAAM publishes something new, and opens the board when it does. Use `MalaysiaMetarBoardInstaller.cmd` for a one-file install.
 
 ## 8. Keyboard shortcuts
 
@@ -124,4 +127,4 @@ For a daily automatic check, run `install-task.cmd` once. It registers a 06:00 W
 
 ## 10. Privacy
 
-No telemetry, no analytics, no backend. Your API keys stay in this browser's storage. Weather and live NOTAM requests go directly to the providers.
+No telemetry, no analytics, no backend. Your API keys stay in this browser's storage. Weather and live NOTAM requests go directly to the providers. Once a day the board asks GitHub for the latest release number so it can hint at updates.

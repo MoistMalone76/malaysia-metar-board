@@ -6,7 +6,35 @@ Run with:  python -m pytest test_parse_notam_summary.py -q
 import json
 from pathlib import Path
 
+import pytest
+
 import parse_notam_summary as p
+
+
+def test_http_get_rejects_non_http_urls():
+    with pytest.raises(ValueError):
+        p.http_get("file:///etc/passwd")
+    with pytest.raises(ValueError):
+        p.http_get("ftp://example.com/summary.pdf")
+
+
+def test_compute_delta():
+    old = {"issue": "old", "generated": "2026-01-01T00:00:00Z", "notams": [
+        {"id": "A1", "location": "WMKK", "text": "one"},
+        {"id": "A2", "location": "WMKK", "text": "two"},
+        {"id": "A3", "location": "WMKK", "text": "three"},
+    ]}
+    new = {"notams": [
+        {"id": "A1", "location": "WMKK", "text": "one"},
+        {"id": "A2", "location": "WMKK", "text": "two CHANGED"},
+        {"id": "A4", "location": "WMKK", "text": "four"},
+    ]}
+    d = p.compute_delta(old, new)
+    assert d["fromIssue"] == "old"
+    assert d["added"] == ["A4"]
+    assert d["removed"] == ["A3"]
+    assert d["changed"] == ["A2"]
+    assert p.compute_delta(None, new) is None
 
 
 def test_notam_time_formats():

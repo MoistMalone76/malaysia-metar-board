@@ -165,7 +165,12 @@ select.sel{
 .card::before{content:"";position:absolute;inset:0 0 auto 0;height:2px;background:var(--c);opacity:.85}
 .card:hover{border-color:var(--line2);transform:translateY(-1px);box-shadow:var(--shadow)}
 .card:active{transform:translateY(0)}
-.card:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+/* Stretched button: one real control opens the drawer, so the card is not a
+   button wrapping the star button (nested interactive controls). */
+.card-open{background:none;border:0;padding:0;margin:0;color:inherit;font:inherit;letter-spacing:inherit;cursor:pointer;display:inline-flex;align-items:center}
+.card-open::after{content:"";position:absolute;inset:0;border-radius:var(--radius)}
+.card-open:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:3px}
+.card .star{position:relative;z-index:1}
 .card-head{display:flex;align-items:center;gap:8px;min-width:0}
 .ids{display:flex;align-items:center;gap:7px;min-width:0}
 .icao{font-family:var(--mono);font-size:17px;font-weight:700;letter-spacing:.6px;line-height:1}
@@ -235,7 +240,7 @@ html[data-theme="light"] .windv .arw{background-image:url("data:image/svg+xml,%3
 .card.isnew{animation:flash 2.2s ease-out}
 @keyframes flash{0%{box-shadow:0 0 0 0 rgba(251,191,36,.55), inset 0 0 0 1px rgba(251,191,36,.6)}60%{box-shadow:0 0 0 9px rgba(251,191,36,0), inset 0 0 0 1px rgba(251,191,36,0)}100%{box-shadow:0 0 0 0 rgba(251,191,36,0)}}
 .card.abt::before{background:repeating-linear-gradient(90deg,var(--c) 0 5px,transparent 5px 9px)}
-.card.nil{opacity:.68;border-style:dashed}
+.card.nil{opacity:.85;border-style:dashed}
 .card.nil::before{background:var(--nil);opacity:.5}
 .card.nil .metrics{opacity:.55}
 .card.nil:hover{opacity:.95}
@@ -386,6 +391,7 @@ pre.worker{
 
 /* ---------- monthly NOTAM summary ---------- */
 #notamDlg{width:min(780px,calc(100vw - 28px))}
+#healthDlg{width:min(680px,calc(100vw - 28px))}
 .notam-meta{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;font-size:11.5px;color:var(--muted);margin:0 0 12px}
 .notam-meta b{color:var(--text);font-weight:600}
 .notam-meta a{margin-left:auto}
@@ -418,12 +424,31 @@ pre.worker{
 .notam-tags i{font-style:normal;font-size:10.5px;font-weight:700;letter-spacing:.5px;padding:1px 5px;border-radius:4px;background:var(--panel3);color:var(--muted);border:1px solid var(--line2)}
 .notam-tags i.crit{background:rgba(239,68,68,.14);color:var(--ifr);border-color:rgba(239,68,68,.4)}
 .notam-tags i.warn{background:rgba(251,191,36,.12);color:var(--gold);border-color:rgba(251,191,36,.35)}
+.notam-tags i.delta-add{background:rgba(34,197,94,.12);color:var(--vfr);border-color:rgba(34,197,94,.4)}
+.notam-tags i.delta-chg{background:rgba(251,191,36,.12);color:var(--gold);border-color:rgba(251,191,36,.35)}
+.nm-delta{background:none;border:0;padding:0;color:var(--accent);font:inherit;font-weight:700;cursor:pointer}
+.nm-delta:hover{text-decoration:underline}
+#notamChangeWrap[hidden]{display:none}
+#notamMap{margin:2px 0 10px}
+#notamMap[hidden]{display:none}
+.notam-map-svg{width:100%;height:auto;background:var(--panel2);border:1px solid var(--line);border-radius:9px}
+.notam-map-svg .grid line{stroke:var(--line);stroke-width:.6}
+.notam-map-svg .grid .gl{fill:var(--muted2);font-size:9px;font-family:var(--mono)}
+.notam-map-svg .ap-idle{fill:var(--muted2);opacity:.55}
+.notam-map-svg .ap-hit circle{fill:var(--accent);stroke:var(--panel);stroke-width:1.5;cursor:pointer}
+.notam-map-svg .ap-hit text{fill:var(--text);font-size:10px;font-weight:700;font-family:var(--mono);cursor:pointer}
+.notam-map-svg .pt{fill:var(--gold);stroke:var(--panel);stroke-width:1.2;opacity:.9}
+.notam-map-legend{display:flex;gap:14px;flex-wrap:wrap;font-size:10.5px;color:var(--muted2);margin-top:6px}
+.notam-map-legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}
+.notam-map-legend i.lg-ap{background:var(--accent)}
+.notam-map-legend i.lg-pt{background:var(--gold)}
+.notam-map-legend i.lg-idle{background:var(--muted2);opacity:.55}
 .notam-state{font-size:10.5px;font-weight:800;letter-spacing:.5px;padding:1px 5px;border-radius:4px;border:1px solid var(--line2);color:var(--muted);white-space:nowrap}
 .notam-state.on{color:var(--vfr);border-color:rgba(34,197,94,.45);background:rgba(34,197,94,.12)}
 .notam-state.next{color:var(--gold);border-color:rgba(251,191,36,.4);background:rgba(251,191,36,.1)}
 .notam-state.up{color:var(--mvfr);border-color:rgba(59,130,246,.45);background:rgba(59,130,246,.12)}
-.notam-state.exp{opacity:.6}
-.notam-state.later{opacity:.65}
+.notam-state.exp{border-style:dotted}
+.notam-state.later{border-style:dashed}
 .notam-state.unk{color:var(--muted)}
 .notam-toolbar select.sel{height:34px}
 .linkish{background:none;border:0;padding:0;color:var(--accent);font-size:10.5px;font-weight:700;letter-spacing:.3px;cursor:pointer;font-family:inherit}
@@ -622,7 +647,7 @@ pre.worker{
     <input id="q" type="search" placeholder="Search ICAO, IATA, airport or city&hellip;" autocomplete="off" spellcheck="false" aria-label="Search stations">
     <kbd>/</kbd>
   </div>
-  <div class="seg" id="scopeSeg" role="tablist" aria-label="Station scope">
+  <div class="seg" id="scopeSeg" role="group" aria-label="Station scope">
     <button type="button" data-scope="all" class="on">All</button>
     <button type="button" data-scope="starred">Starred</button>
     <button type="button" data-scope="reporting">Reporting</button>
@@ -643,12 +668,12 @@ pre.worker{
 <main id="grid"></main>
 
 <footer class="board-foot">
-  <span><b>METAR</b> decoded locally in your browser &middot; <span id="footSource">source: VATSIM (NOAA data)</span></span>
+  <span><b>METAR</b> decoded locally in your browser &middot; <span id="footSource">source: VATSIM (NOAA data)</span><span id="footUpdate"></span> &middot; <button class="linkish" id="healthBtn" type="button">status</button></span>
   <span>Not for operational use &mdash; always check official briefings &middot; wind arrows point where the wind is blowing <b>toward</b> &middot; <b>/</b> search &middot; <b>R</b> refresh &middot; <b>T</b> theme</span>
 </footer>
 
 <div class="scrim" id="scrim"></div>
-<aside class="drawer" id="drawer" aria-hidden="true" aria-label="Station detail">
+<aside class="drawer" id="drawer" aria-hidden="true" aria-label="Station detail" inert>
   <div class="dw-head">
     <div>
       <div class="ids"><span class="icao" id="dwIcao">----</span><span class="iata" id="dwIata"></span></div>
@@ -760,7 +785,7 @@ pre.worker{
     <div class="notam-meta" id="notamMeta"></div>
     <div class="notam-toolbar">
       <input id="notamQ" type="search" placeholder="Search NOTAMs&hellip;" autocomplete="off" spellcheck="false" aria-label="Search NOTAMs">
-      <div class="seg" id="notamSeriesSeg" role="tablist" aria-label="NOTAM series"></div>
+      <div class="seg" id="notamSeriesSeg" role="group" aria-label="NOTAM series"></div>
       <select class="sel" id="notamStation" aria-label="Filter by station" title="Filed at the station, mentions it, or coordinates within 25 NM"></select>
       <select class="sel" id="notamStatus" aria-label="Filter by status">
         <option value="open">Active + upcoming</option>
@@ -769,9 +794,12 @@ pre.worker{
         <option value="all">All statuses</option>
       </select>
       <label class="notam-filter"><input type="checkbox" id="notamCrit"> Closures only</label>
+      <label class="notam-filter" id="notamChangeWrap" hidden><input type="checkbox" id="notamChange"> Changes only</label>
+      <label class="notam-filter"><input type="checkbox" id="notamMapToggle"> Map</label>
     </div>
     <div class="notam-live" id="notamLive" hidden></div>
     <div id="notamList"></div>
+    <div id="notamMap" hidden></div>
     <div class="notam-count" id="notamCount" aria-live="polite"></div>
     <div class="notam-note">Malaysian locations from CAAM AIS. The monthly summary is a snapshot published at the start of each month &mdash; it can lag live NOTAMs and only covers what AIS listed as still in force. Station view includes NOTAMs filed at the station, mentioning it, or with coordinates within 25 NM. Always verify with the official briefing.</div>
   </div>
@@ -785,6 +813,17 @@ pre.worker{
       <button class="btn" type="button" data-export="json">Export JSON</button>
     </div>
     <button class="btn" type="button" data-notam-close style="margin-left:auto">Close</button>
+  </div>
+</dialog>
+<dialog id="healthDlg" aria-labelledby="healthTitle">
+  <div class="dlg-head">
+    <h3 id="healthTitle">Board status</h3>
+    <button class="dw-close" type="button" data-health-close aria-label="Close status">&#10005;</button>
+  </div>
+  <div class="dlg-body" id="healthBody"></div>
+  <div class="dlg-foot" style="justify-content:space-between">
+    <button class="btn" id="healthCopy" type="button">Copy diagnostics</button>
+    <button class="btn" type="button" data-health-close>Close</button>
   </div>
 </dialog>
 <!-- NOTAM_DATA_START -->
@@ -845,6 +884,12 @@ const VATSIM_DATA = "https://data.vatsim.net/v3/vatsim-data.json";
 const FFM_API = "https://api.freeflightmap.com";
 /* Official ICAO API Data Service (CORS *). Needs the user's own api_key; optional. */
 const ICAO_API = "https://applications.icao.int/dataservices/api/notams-realtime-list";
+/* Version of this file, compared with the latest GitHub release (see checkUpdate).
+   Bump it together with the release tag. */
+const VERSION = "1.0";
+const RELEASES_URL = "https://github.com/MoistMalone76/malaysia-metar-board/releases/latest";
+const RELEASE_API = "https://api.github.com/repos/MoistMalone76/malaysia-metar-board/releases/latest";
+const UPDATE_KEY = "my-metar-board-update-v1";
 const CAT = { VFR:{color:"var(--vfr)"}, MVFR:{color:"var(--mvfr)"}, IFR:{color:"var(--ifr)"}, LIFR:{color:"var(--lifr)"}, NIL:{color:"var(--nil)"} };
 const CAT_RANK = { VFR:0, MVFR:1, IFR:2, LIFR:3, NIL:4 };
 const COVER = { FEW:"Few", SCT:"Scattered", BKN:"Broken", OVC:"Overcast", VV:"Vertical visibility" };
@@ -1894,8 +1939,8 @@ function cardHTML(st, r) {
     const near = nearestReport(st);
     cloud = near ? "No METAR &middot; nearest " + near.st.icao + " " + Math.round(near.d) + " km" : "No observation";
   }
-  return '<article class="card' + (cat === "NIL" ? " nil" : "") + (r && r.source === "abt" ? " abt" : "") + isNew + '" style="--c:' + c + '" data-icao="' + st.icao + '" tabindex="0" role="button" aria-label="' + esc(st.icao + " " + st.name + ", " + (r ? (r.source === "abt" ? "MET REPORT " : "") + cat : "no report")) + '">' +
-    '<div class="card-head"><div class="ids"><span class="icao">' + st.icao + "</span>" + (st.iata ? '<span class="iata">' + st.iata + "</span>" : "") + "</div>" +
+  return '<article class="card' + (cat === "NIL" ? " nil" : "") + (r && r.source === "abt" ? " abt" : "") + isNew + '" style="--c:' + c + '" data-icao="' + st.icao + '">' +
+    '<div class="card-head"><div class="ids"><button class="card-open" type="button" aria-label="Open details for ' + esc(st.icao + " " + st.name) + '"><span class="icao">' + st.icao + "</span></button>" + (st.iata ? '<span class="iata">' + st.iata + "</span>" : "") + "</div>" +
     '<div class="right">' + fsBadge + warnBadge + (r && r.source === "abt" ? '<span class="src" title="MET Malaysia ABT MET REPORT">ABT</span>' : "") + pill + '<button class="star' + (fav ? " on" : "") + '" data-star="' + st.icao + '" type="button" title="' + (fav ? "Remove from starred" : "Add to starred") + '" aria-label="' + (fav ? "Unstar " : "Star ") + st.icao + '" aria-pressed="' + fav + '">\u2605</button></div></div>' +
     '<div class="name">' + esc(st.name) + "</div>" +
     '<div class="sub">' + esc(st.city) + " \u00b7 " + esc(st.state) + "</div>" +
@@ -1928,6 +1973,7 @@ function openDrawer(icao) {
   $("#dwBody").scrollTop = 0;
   $("#drawer").classList.add("on");
   $("#scrim").classList.add("on");
+  $("#drawer").inert = false;
   $("#drawer").setAttribute("aria-hidden", "false");
   document.body.style.overflow = "hidden";
   $("#dwClose").focus({ preventScroll: true });
@@ -1938,11 +1984,12 @@ function closeDrawer() {
   state.open = null;
   $("#drawer").classList.remove("on");
   $("#scrim").classList.remove("on");
+  $("#drawer").inert = true;
   $("#drawer").setAttribute("aria-hidden", "true");
   document.body.style.overflow = "";
   if (icao) {
     const card = document.querySelector('.card[data-icao="' + icao + '"]');
-    if (card) card.focus({ preventScroll: true });
+    if (card) (card.querySelector(".card-open") || card).focus({ preventScroll: true });
     else $("#q").focus({ preventScroll: true });
   }
 }
@@ -2176,7 +2223,7 @@ function renderDrawer() {
    Data is generated by parse_notam_summary.py into notams-my.js and loaded
    lazily on first open, so the board stays light. No AI, no backend. */
 let notamData = null, notamLoading = null;
-const notamView = { q: "", series: "ALL", station: "ALL", status: "open", closures: false };
+const notamView = { q: "", series: "ALL", station: "ALL", status: "open", closures: false, changes: false, map: false };
 const NOTAM_MONTHS = ["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"];
 function notamWhen(iso) {
   if (!iso) return "";
@@ -2516,6 +2563,88 @@ function notamMatchesStation(n, icao) {
   return false;
 }
 let notamNow = Date.now();
+function notamDelta() {
+  const d = notamData && notamData.delta;
+  return d && ((d.added || []).length || (d.removed || []).length || (d.changed || []).length) ? d : null;
+}
+function notamDeltaKind(id) {
+  const d = notamDelta();
+  if (!d) return "";
+  if ((d.added || []).includes(id)) return "add";
+  if ((d.changed || []).includes(id)) return "chg";
+  return "";
+}
+function notamDeltaLabel(d) {
+  const bits = [];
+  if ((d.added || []).length) bits.push("+" + d.added.length + " new");
+  if ((d.changed || []).length) bits.push(d.changed.length + " changed");
+  if ((d.removed || []).length) bits.push(d.removed.length + " removed");
+  return bits.join(" \u00b7 ");
+}
+/* Equirectangular projection over the aerodrome spread, so the map needs no
+   tiles or external assets and works offline. */
+const NOTAM_MAP = (() => {
+  const lats = STATIONS.map(s => s.lat), lons = STATIONS.map(s => s.lon);
+  const latMin = Math.min(...lats) - 0.8, latMax = Math.max(...lats) + 0.8;
+  const lonMin = Math.min(...lons) - 0.8, lonMax = Math.max(...lons) + 0.8;
+  const W = 900;
+  const H = Math.round(W * (latMax - latMin) /
+    ((lonMax - lonMin) * Math.cos((latMin + latMax) / 2 * Math.PI / 180)));
+  return {
+    latMin, latMax, lonMin, lonMax, W, H,
+    x: lon => (lon - lonMin) / (lonMax - lonMin) * W,
+    y: lat => (latMax - lat) / (latMax - latMin) * H,
+  };
+})();
+function notamMapSVG(items) {
+  const M = NOTAM_MAP;
+  const airports = new Map();
+  const points = [];
+  for (const n of items) {
+    if (stationById[n.location]) {
+      const list = airports.get(n.location) || [];
+      list.push(n);
+      airports.set(n.location, list);
+    }
+    for (const c of n.coords || []) {
+      if (typeof c.lat === "number" && typeof c.lon === "number") points.push({ lat: c.lat, lon: c.lon, n });
+    }
+  }
+  const at = (lat, lon) => [M.x(lon).toFixed(1), M.y(lat).toFixed(1)];
+  const svg = [];
+  for (let lat = Math.ceil(M.latMin); lat <= Math.floor(M.latMax); lat++) {
+    const y = M.y(lat).toFixed(1);
+    svg.push('<line x1="0" y1="' + y + '" x2="' + M.W + '" y2="' + y + '"/>');
+    if (lat % 2 === 0) svg.push('<text x="4" y="' + (M.y(lat) - 3).toFixed(1) + '" class="gl">' + lat + '&deg;N</text>');
+  }
+  for (let lon = Math.ceil(M.lonMin); lon <= Math.floor(M.lonMax); lon++) {
+    const x = M.x(lon).toFixed(1);
+    svg.push('<line x1="' + x + '" y1="0" x2="' + x + '" y2="' + M.H + '"/>');
+    if (lon % 2 === 0) svg.push('<text x="' + (+x + 3) + '" y="' + (M.H - 4) + '" class="gl">' + lon + '&deg;E</text>');
+  }
+  let out = '<svg viewBox="0 0 ' + M.W + " " + M.H + '" class="notam-map-svg" role="img" aria-label="Map of NOTAM locations and coordinates">' +
+    '<g class="grid">' + svg.join("") + '</g>';
+  out += STATIONS.map(s => {
+    const [x, y] = at(s.lat, s.lon);
+    return '<circle cx="' + x + '" cy="' + y + '" r="2" class="ap-idle"><title>' + esc(s.icao + " " + s.name) + '</title></circle>';
+  }).join("");
+  out += points.map(p => {
+    const [x, y] = at(p.lat, p.lon);
+    return '<circle cx="' + x + '" cy="' + y + '" r="4" class="pt"><title>' + esc(p.n.id + " " + (p.n.text || "").slice(0, 90)) + '</title></circle>';
+  }).join("");
+  out += [...airports].map(([icao, list]) => {
+    const s = stationById[icao];
+    const [x, y] = at(s.lat, s.lon);
+    return '<g class="ap-hit" data-map-icao="' + esc(icao) + '"><circle cx="' + x + '" cy="' + y + '" r="5"/>' +
+      '<text x="' + (+x + 8) + '" y="' + (+y + 3) + '">' + esc(icao) + '</text>' +
+      '<title>' + esc(icao + " - " + list.length + " NOTAM" + (list.length === 1 ? "" : "s") + " (click to filter)") + '</title></g>';
+  }).join("");
+  out += "</svg>";
+  return out + '<div class="notam-map-legend"><span><i class="lg-idle"></i>aerodrome</span>' +
+    '<span><i class="lg-ap"></i>' + airports.size + ' with NOTAMs</span>' +
+    '<span><i class="lg-pt"></i>' + points.length + ' coordinate point' + (points.length === 1 ? "" : "s") + '</span>' +
+    '<span>' + items.length + ' NOTAM' + (items.length === 1 ? "" : "s") + ' shown</span></div>';
+}
 function notamFiltered() {
   const q = notamView.q.trim().toLowerCase();
   return notamMalaysia().filter(n => {
@@ -2527,6 +2656,7 @@ function notamFiltered() {
     if (notamView.status === "active" && nst !== "active") return false;
     if (notamView.status === "expired" && nst !== "expired") return false;
     if (notamView.closures && !(n.tags || []).includes("CLOSURE")) return false;
+    if (notamView.changes && !notamDeltaKind(n.id)) return false;
     if (q) {
       const hay = (n.id + " " + n.location + " " + (n.text || "") + " " + (n.schedule || "") + " " + (n.tags || []).join(" ")).toLowerCase();
       if (!hay.includes(q)) return false;
@@ -2560,7 +2690,9 @@ function notamRawText(n) {
   return bits.join(" ");
 }
 function notamItemHTML(n) {
-  const tags = (n.tags || []).map(t => '<i class="' + notamTagClass(t) + '">' + esc(t) + '</i>').join("");
+  const dk = notamDeltaKind(n.id);
+  const tags = (n.tags || []).map(t => '<i class="' + notamTagClass(t) + '">' + esc(t) + '</i>').join("") +
+    (dk ? '<i class="delta-' + dk + '">' + (dk === "add" ? "NEW" : "CHANGED") + '</i>' : "");
   const valid = n.permanent ? "PERMANENT" :
     (n.start ? notamWhen(n.start) : "?") +
     (n.end ? " &ndash; " + notamWhen(n.end) + (n.endEstimated ? " EST" : "") : n.start ? " &ndash; UFN" : "");
@@ -2609,15 +2741,20 @@ function renderNotamMeta() {
   const closures = my.filter(n => (n.tags || []).includes("CLOSURE")).length;
   const places = new Set(my.map(n => n.location)).size;
   const ageDays = notamData.asAt ? Math.floor((notamNow - Date.parse(notamData.asAt)) / 86400000) : null;
-  const stale = ageDays != null && ageDays > 14 ? "summary is " + ageDays + " days old" : "";
+  const stale = ageDays != null && ageDays > 14 ? "CAAM summary is " + ageDays + " days old" : "";
   const warn = (notamData.warnings && notamData.warnings.length) ? notamData.warnings[0] : "";
+  const d = notamDelta();
+  const deltaChip = d ? '<button type="button" class="nm-delta" id="notamDeltaChip" title="Changes against the previous summary' +
+    (d.fromIssue ? ' (issue ' + esc(d.fromIssue) + ')' : "") +
+    ((d.removed || []).length ? ' - removed: ' + esc(d.removed.join(", ")) : "") + '">' + esc(notamDeltaLabel(d)) + '</button>' : "";
   el.innerHTML = '<span class="nm-date">As at <b>' + esc(notamData.asAt ? notamWhen(notamData.asAt) : "unknown") + '</b></span>' +
     '<span class="nm-total"><b>' + my.length + '</b> NOTAMs</span>' +
     '<span class="nm-closure"><b>' + closures + '</b> closure-related</span>' +
     '<span class="nm-locations"><b>' + places + '</b> locations</span>' +
     '<span class="nm-checked">checked <b>' + notamWhen(new Date(notamNow).toISOString()) + '</b></span>' +
-    (stale ? '<span class="nm-stale" style="color:var(--gold)">' + esc(stale) + '</span>' : "") +
+    (stale ? '<span class="nm-stale" style="color:var(--gold)" title="CAAM publishes a new summary monthly, so this date ages between issues. Use the refresh to check for a newer one; the board updates when it appears.">' + esc(stale) + '</span>' : "") +
     (warn ? '<span class="nm-warn" style="color:var(--ifr)">' + esc(warn) + '</span>' : "") +
+    deltaChip +
     (notamData.source && notamData.source.page ? '<a href="' + esc(notamData.source.page) + '" target="_blank" rel="noopener">Official summary &#8599;</a>' : "");
 }
 function renderNotamSeries() {
@@ -2652,14 +2789,23 @@ function renderNotamList() {
   notamStatusCache = new Map();
   const el = $("#notamList");
   if (!el) return;
-  if (!notamData) { el.innerHTML = '<div class="notam-empty">NOTAM summary not loaded.</div>'; return; }
+  const mapEl = $("#notamMap");
+  el.hidden = notamView.map;
+  if (mapEl) mapEl.hidden = !notamView.map;
+  if (!notamData) {
+    el.innerHTML = '<div class="notam-empty">NOTAM summary not loaded.</div>';
+    if (mapEl) mapEl.innerHTML = "";
+    return;
+  }
   const items = notamFiltered();
   const countEl = $("#notamCount");
   if (countEl) countEl.textContent = items.length + " shown";
   if (!items.length) {
     const what = notamView.station !== "ALL" ? " for <b>" + esc(notamView.station) + "</b>" : "";
-    el.innerHTML = '<div class="notam-empty">No NOTAMs' + what + ' match this filter. ' +
+    const empty = '<div class="notam-empty">No NOTAMs' + what + ' match this filter. ' +
       '<button class="linkish" type="button" id="notamClear">Clear filters</button></div>';
+    if (mapEl && notamView.map) { mapEl.innerHTML = empty + notamMapSVG(items); el.innerHTML = ""; }
+    else el.innerHTML = empty;
     return;
   }
   const groups = new Map();
@@ -2689,6 +2835,7 @@ function renderNotamList() {
       (crit ? ' &middot; <span class="crit">' + crit + ' closure-related</span>' : "") + '</span></h4>' +
       list.map(notamItemHTML).join("") + "</div>";
   }).join("");
+  if (mapEl && notamView.map) mapEl.innerHTML = notamMapSVG(items);
 }
 function renderNotamDialog() {
   renderNotamMeta();
@@ -2699,6 +2846,9 @@ function renderNotamDialog() {
   $("#notamQ").value = notamView.q;
   $("#notamStatus").value = notamView.status;
   $("#notamCrit").checked = notamView.closures;
+  $("#notamChangeWrap").hidden = !notamDelta();
+  $("#notamChange").checked = notamView.changes;
+  $("#notamMapToggle").checked = notamView.map;
 }
 function resetNotamFilters() {
   notamView.q = "";
@@ -2706,9 +2856,13 @@ function resetNotamFilters() {
   notamView.station = "ALL";
   notamView.status = "open";
   notamView.closures = false;
+  notamView.changes = false;
+  notamView.map = false;
   $("#notamQ").value = "";
   $("#notamStatus").value = "open";
   $("#notamCrit").checked = false;
+  $("#notamChange").checked = false;
+  $("#notamMapToggle").checked = false;
   renderNotamStations();
   renderNotamSeries();
   renderNotamList();
@@ -2771,6 +2925,8 @@ function openNotamForStation(icao) {
   notamView.station = icao || "ALL";
   notamView.status = "open";
   notamView.closures = false;
+  notamView.changes = false;
+  notamView.map = false;
   closeDrawer();
   openNotamDialog();
 }
@@ -2905,10 +3061,10 @@ function toggleFav(icao) {
   persist();
   renderAll();
 }
-async function copyText(t) {
+async function copyText(t, label = "Report") {
   try {
     await navigator.clipboard.writeText(t);
-    toast("Copied", "Report copied to clipboard", "var(--vfr)");
+    toast("Copied", label + " copied to clipboard", "var(--vfr)");
   } catch (e) {
     const ta = document.createElement("textarea");
     ta.value = t;
@@ -2919,7 +3075,7 @@ async function copyText(t) {
     let ok = false;
     try { ok = document.execCommand("copy"); } catch (e2) { ok = false; }
     ta.remove();
-    toast(ok ? "Copied" : "Copy failed", ok ? "Report copied to clipboard" : "Select the text manually", ok ? "var(--vfr)" : "var(--ifr)");
+    toast(ok ? "Copied" : "Copy failed", ok ? label + " copied to clipboard" : "Select the text manually", ok ? "var(--vfr)" : "var(--ifr)");
   }
 }
 function printMeta() {
@@ -2942,6 +3098,8 @@ function bind() {
     renderNotamList();
   });
   $("#notamCrit").addEventListener("change", e => { notamView.closures = e.target.checked; renderNotamList(); });
+  $("#notamChange").addEventListener("change", e => { notamView.changes = e.target.checked; renderNotamList(); });
+  $("#notamMapToggle").addEventListener("change", e => { notamView.map = e.target.checked; renderNotamList(); });
   $("#notamStatus").addEventListener("change", e => { notamView.status = e.target.value; renderNotamList(); });
   $("#notamStation").addEventListener("change", e => { notamView.station = e.target.value; renderNotamList(); });
   document.querySelectorAll("[data-notam-close]").forEach(b => b.addEventListener("click", closeNotamDialog));
@@ -2953,6 +3111,19 @@ function bind() {
     const cp = e.target.closest("[data-copy]");
     if (cp) { copyText(cp.getAttribute("data-copy")); return; }
     if (e.target.closest("#notamClear")) { resetNotamFilters(); return; }
+    if (e.target.closest("#notamDeltaChip")) {
+      notamView.changes = true;
+      $("#notamChange").checked = true;
+      renderNotamList();
+      return;
+    }
+    const mapAp = e.target.closest("[data-map-icao]");
+    if (mapAp) {
+      notamView.station = mapAp.getAttribute("data-map-icao");
+      renderNotamStations();
+      renderNotamList();
+      return;
+    }
     if (e.target.closest("#notamRetry")) { openNotamDialog(); return; }
     if (e.target === e.currentTarget) closeNotamDialog();
   });
@@ -3005,12 +3176,6 @@ function bind() {
     const card = e.target.closest(".card");
     if (card) openDrawer(card.dataset.icao);
   });
-  $("#grid").addEventListener("keydown", e => {
-    if ((e.key === "Enter" || e.key === " ") && e.target.classList.contains("card")) {
-      e.preventDefault();
-      openDrawer(e.target.dataset.icao);
-    }
-  });
 
   $("#scrim").addEventListener("click", closeDrawer);
   $("#dwClose").addEventListener("click", closeDrawer);
@@ -3029,6 +3194,7 @@ function bind() {
       closeDrawer();
       if ($("#settingsDlg").open) $("#settingsDlg").close();
       if ($("#notamDlg").open) closeNotamDialog();
+      if ($("#healthDlg").open) $("#healthDlg").close();
       return;
     }
     const ae = document.activeElement;
@@ -3065,6 +3231,12 @@ function bind() {
   $("#resetSettings").addEventListener("click", resetSettings);
   document.querySelectorAll("[data-close-dlg]").forEach(b => b.addEventListener("click", () => $("#settingsDlg").close()));
   $("#settingsDlg").addEventListener("click", e => {
+    if (e.target === e.currentTarget) e.currentTarget.close();
+  });
+  $("#healthBtn").addEventListener("click", openHealth);
+  $("#healthCopy").addEventListener("click", () => copyText(healthText(healthSections()), "Diagnostics"));
+  document.querySelectorAll("[data-health-close]").forEach(b => b.addEventListener("click", () => $("#healthDlg").close()));
+  $("#healthDlg").addEventListener("click", e => {
     if (e.target === e.currentTarget) e.currentTarget.close();
   });
 }
@@ -3107,6 +3279,136 @@ setInterval(() => {
   });
 }, 15000);
 
+/* ---------------- version check ---------------- */
+function versionParts(v) {
+  return String(v || "").replace(/^v/i, "").split(/[.+-]/).map(x => parseInt(x, 10) || 0);
+}
+function versionNewer(a, b) {
+  const pa = versionParts(a), pb = versionParts(b);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    const d = (pa[i] || 0) - (pb[i] || 0);
+    if (d) return d > 0;
+  }
+  return false;
+}
+function showVersion(tag) {
+  const el = $("#footUpdate");
+  if (!el) return;
+  el.innerHTML = " &middot; v" + esc(VERSION) + (tag && versionNewer(tag, VERSION)
+    ? ' &middot; <a href="' + RELEASES_URL + '" target="_blank" rel="noopener" style="color:var(--gold)">update ' + esc(tag) + " available</a>"
+    : "");
+}
+/* Ask GitHub for the latest release at most once a day; stay silent offline. */
+async function checkUpdate() {
+  let cached = null;
+  try { cached = JSON.parse(localStorage.getItem(UPDATE_KEY) || "null"); } catch (e) { cached = null; }
+  if (cached && cached.tag && Date.now() - (cached.at || 0) < 86400000) { showVersion(cached.tag); return; }
+  try {
+    const res = await fetch(RELEASE_API, { cache: "no-store", headers: { Accept: "application/vnd.github+json" } });
+    if (!res.ok) return;
+    const j = await res.json();
+    const tag = j && j.tag_name;
+    if (!tag) return;
+    try { localStorage.setItem(UPDATE_KEY, JSON.stringify({ at: Date.now(), tag })); } catch (e) { /* ignore */ }
+    showVersion(tag);
+  } catch (e) { /* offline or blocked: no update notice */ }
+}
+
+/* ---------------- board status ---------------- */
+function stampZ(ts) {
+  if (!ts) return "";
+  const d = new Date(ts);
+  return d.getUTCFullYear() + "-" + pad(d.getUTCMonth() + 1) + "-" + pad(d.getUTCDate()) + " " + fmtZ(ts);
+}
+function agoText(ts) {
+  if (!ts) return "never";
+  const mins = Math.max(0, Math.round((Date.now() - ts) / 60000));
+  if (mins < 1) return "just now";
+  if (mins < 60) return mins + " min ago";
+  const h = Math.floor(mins / 60), m = mins % 60;
+  return h + "h" + (m ? " " + m + "m" : "") + " ago";
+}
+function storageWorks(kind) {
+  try { const s = window[kind]; s.setItem("__mmb_probe", "1"); s.removeItem("__mmb_probe"); return true; }
+  catch (e) { return false; }
+}
+function healthSections() {
+  const now = Date.now();
+  const reporting = state.ids.filter(id => state.data[id]).length;
+  const srcName = state.source === "awc" ? "AviationWeather.gov" : state.source === "custom" ? "Custom endpoint" : "VATSIM METAR (NOAA)";
+  const sections = [{
+    title: "Weather feed", rows: [
+      ["Source", srcName],
+      ["Stations", state.ids.length + " configured, " + reporting + " reporting"],
+      ["Last attempt", state.lastFetch ? stampZ(state.lastFetch) + " (" + agoText(state.lastFetch) + ")" : "never"],
+      ["Showing", state.live ? "live data" : (state.lastFetch ? "cached snapshot" : "nothing yet")],
+      ["Last error", state.error || "none"],
+      ["Consecutive failures", String(state.failures || 0)],
+      ["Auto-refresh", state.auto ? "on, every " + Math.round(state.interval / 60) + " min" : "off"],
+    ]
+  }, {
+    title: "ABT (MET Malaysia)", rows: [
+      ["MET REPORT fallback", state.abt ? "on" : "off"],
+      ["MET REPORT error", state.abtError || "none"],
+      ["Warnings & advisories", state.abtWarn ? "on" : "off"],
+      ["Warnings fetched", state.warnAt ? stampZ(state.warnAt) + " (" + agoText(state.warnAt) + ")" : "never"],
+      ["Aerodromes covered", state.warnCoverage ? String(state.warnCoverage.size) : "0"],
+    ]
+  }];
+  const notamRows = [];
+  if (notamData) {
+    const ageDays = notamData.asAt ? Math.floor((now - Date.parse(notamData.asAt)) / 86400000) : null;
+    notamRows.push(["As at", (notamData.asAt ? stampZ(Date.parse(notamData.asAt)) : "unknown") + (ageDays != null ? " (" + ageDays + " days old)" : "")]);
+    notamRows.push(["Issue", notamData.issue || "unknown"]);
+    notamRows.push(["Snapshot generated", notamData.generated ? stampZ(Date.parse(notamData.generated)) : "unknown"]);
+    notamRows.push(["Content", notamData.counts ? notamData.counts.total + " NOTAMs, " + notamData.counts.locations + " locations" : "unknown"]);
+  } else {
+    notamRows.push(["Summary", "not loaded"]);
+  }
+  notamRows.push(["Refresh task", "not visible from the browser; run refresh-notams.cmd if the summary looks old", true]);
+  sections.push({ title: "NOTAM summary", rows: notamRows });
+  sections.push({
+    title: "Live NOTAMs (optional)", rows: [
+      ["Provider", NOTAM_PROVIDERS[activeNotamProvider()].label],
+      ["Key", activeNotamKey() ? "saved in this browser" : "not set"],
+      ["Last fetched", liveNotamAt ? stampZ(liveNotamAt) + " (" + agoText(liveNotamAt) + ")" : "never"],
+      ["Notices in this tab", String(liveNotams.length)],
+    ]
+  });
+  let update = null;
+  try { update = JSON.parse(localStorage.getItem(UPDATE_KEY) || "null"); } catch (e) { update = null; }
+  sections.push({
+    title: "Version", rows: [
+      ["Installed", "v" + VERSION],
+      ["Latest release seen", update && update.tag ? update.tag + " (" + agoText(update.at) + ")" : "not checked yet"],
+    ]
+  });
+  let cacheAt = 0;
+  try { const c = JSON.parse(localStorage.getItem(LSC) || "null"); cacheAt = (c && c.at) || 0; } catch (e) { cacheAt = 0; }
+  sections.push({
+    title: "Storage & browser", rows: [
+      ["localStorage", storageWorks("localStorage") ? "available" : "unavailable"],
+      ["sessionStorage", storageWorks("sessionStorage") ? "available" : "unavailable"],
+      ["Cached snapshot", cacheAt ? stampZ(cacheAt) + " (" + agoText(cacheAt) + ")" : "none"],
+      ["User agent", navigator.userAgent, true],
+    ]
+  });
+  return sections;
+}
+function healthHTML(sections) {
+  return sections.map(sec => '<div class="sec"><h4>' + esc(sec.title) + '</h4><div class="kv">' +
+    sec.rows.map(([k, v, wide]) => row(esc(k), esc(v), wide)).join("") + "</div></div>").join("");
+}
+function healthText(sections) {
+  return "Malaysia METAR Board v" + VERSION + " - board status " + stampZ(Date.now()) + "\n" +
+    sections.map(sec => "\n" + sec.title + "\n" + sec.rows.map(([k, v]) => "  " + k + ": " + v).join("\n")).join("");
+}
+async function openHealth() {
+  if (!notamData) { try { await loadNotamData(); } catch (e) { /* shown as not loaded */ } }
+  $("#healthBody").innerHTML = healthHTML(healthSections());
+  $("#healthDlg").showModal();
+}
+
 /* ---------------- boot ---------------- */
 function init() {
   applyTheme();
@@ -3122,6 +3424,8 @@ function init() {
   renderAll();
   tick();
   refresh(false);
+  showVersion(null);
+  checkUpdate();
 }
 init();
 })();
