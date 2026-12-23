@@ -520,7 +520,7 @@ def test_update_available_in_footer(page):
                                           body=json.dumps({"tag_name": "v99.0"})))
     page.goto(BOARD_URL)
     foot = page.locator("#footUpdate")
-    expect(foot).to_contain_text("v1.0")
+    expect(foot).to_contain_text("v1.1")
     expect(foot).to_contain_text("update v99.0 available")
 
 
@@ -533,7 +533,7 @@ def test_health_dialog_reports_state(page, fixture_data):
     expect(dlg).to_contain_text("VATSIM METAR")
     expect(dlg).to_contain_text("NOTAM summary")
     expect(dlg).to_contain_text("e2e")  # the injected summary's issue label
-    expect(dlg).to_contain_text("v1.0")
+    expect(dlg).to_contain_text("v1.1")
     expect(dlg.locator("#healthCopy")).to_be_visible()
     page.keyboard.press("Escape")
     expect(dlg).to_be_hidden()
